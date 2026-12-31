@@ -1,0 +1,12 @@
+*.bak
+*.bak.*
+/result
+/result-*
+*~
+*.swp
+.env
+.env.*
+*.key
+*.pem
+__pycache__/
+.ruff_cache/

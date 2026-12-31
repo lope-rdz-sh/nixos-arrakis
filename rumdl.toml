@@ -1,0 +1,8 @@
+[MD013]
+line-length = 80
+reflow = true
+reflow-mode = "normalize"
+
+[MD060]
+enabled = true
+style = "compact"
