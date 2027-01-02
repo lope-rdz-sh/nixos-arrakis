@@ -1,5 +1,10 @@
 { llm-agents, ... }:
 
 {
-  home.packages = [ llm-agents.omp ];
+  home.packages = with llm-agents; [
+    freebuff
+    kilocode-cli
+    omp
+    opencode
+  ];
 }
