@@ -5,7 +5,5 @@
 
   users.users.lope.extraGroups = [ "omen-hw" ];
 
-  environment.systemPackages = [
-    pkgs.ryzenadj
-  ];
+  environment.systemPackages = with pkgs; [ ryzenadj ];
 }
