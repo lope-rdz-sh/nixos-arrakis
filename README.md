@@ -113,3 +113,25 @@ If boot fails, select an earlier generation in systemd-boot. Rolling back does
 not restore personal files or container data.
 
 See [AGENTS.md](AGENTS.md) for editing conventions.
+
+## Verified OMEN Space builds
+
+The OMEN Space input follows the personal fork's `verified` branch. It advances
+only after workspace CI and the Nix workflow succeed on the same main commit.
+Topgrade follows this input too. Do not edit the lock file by hand.
+
+Enable the optional per-user timer from this checkout once per machine.
+
+```bash
+systemctl --user link "$PWD/scripts/arrakis-omen-pin.service"
+systemctl --user enable --now "$PWD/scripts/arrakis-omen-pin.timer"
+```
+
+While the user manager runs, the timer checks hourly. It skips dirty checkouts
+and local commits that differ from GitHub main. A new pin triggers validation
+and a system build before the helper commits and pushes the lock file. It never
+activates the result. Run `nh os switch` when ready to apply it.
+
+Use `python3 scripts/arrakis.py pin-omen` to check now. Inspect the log with
+`journalctl --user -u arrakis-omen-pin.service`. Disable automatic updates with
+`systemctl --user disable --now arrakis-omen-pin.timer`.

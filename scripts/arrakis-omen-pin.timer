@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for verified OMEN Space builds hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

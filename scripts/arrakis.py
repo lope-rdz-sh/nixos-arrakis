@@ -288,12 +288,17 @@ def validate(mode, base, tree, work):
         return git("write-tree", env=env)
 
     require(snapshot() == tree, "The exported files differ from the index.")
-    if mode == "update":
+    if mode == "pin-omen":
+        run("nix", "flake", "update", "omen-space", "--refresh", cwd=src)
+    elif mode == "update":
         run("nix", "flake", "update", cwd=src)
     lock = lock_file(src)
     expected = tree
-    if mode == "update":
+    if mode in ("update", "pin-omen"):
         expected = snapshot()
+        if mode == "pin-omen" and expected == tree:
+            print("OMEN Space is already pinned to the verified build.")
+            return tree, lock.read_bytes()
         require(
             not git(
                 "diff",
@@ -314,7 +319,7 @@ def validate(mode, base, tree, work):
     result = work / "system-result"
     if mode == "update" and same(result, CURRENT) and same(result, PROFILE):
         print("The running system and profile match the build. Skipping activation.")
-    elif mode != "build":
+    elif mode not in ("build", "pin-omen"):
         nh("switch", src)
         require(snapshot() == expected, "Build inputs changed during activation.")
         verify(base, tree)
@@ -324,6 +329,17 @@ def validate(mode, base, tree, work):
 def publish(mode, work):
     origin()
     base, tree = git("rev-parse", "HEAD"), git("write-tree")
+    if mode == "pin-omen":
+        # Never publish a user's staged changes or unpushed commits on a timer.
+        if tree != git("rev-parse", "HEAD^{tree}") or git("status", "--porcelain"):
+            print("Skipping automatic pin because the checkout has changes.")
+            return
+        remote = git(
+            "ls-remote", "--exit-code", "origin", "refs/heads/main", timeout=60
+        )
+        if remote != f"{base}\trefs/heads/main":
+            print("Skipping automatic pin because local and remote main differ.")
+            return
     verify(base, tree)
     git("diff", "--cached", "--check")
     # Refuse private files even when explicitly staged with git add -f.
@@ -342,6 +358,8 @@ def publish(mode, work):
         git("var", identity)
     expected, data = validate(mode, base, tree, work)
     verify(base, tree)
+    if mode == "pin-omen" and expected == tree:
+        return
     if expected != tree:
         lock = lock_file(ROOT)
         with tempfile.TemporaryDirectory(dir=ROOT) as folder:
@@ -357,7 +375,9 @@ def publish(mode, work):
             "git",
             "commit",
             "-m",
-            "chore(nixos): record validated Arrakis configuration",
+            "chore(nixos): pin verified OMEN Space build"
+            if mode == "pin-omen"
+            else "chore(nixos): record validated Arrakis configuration",
         )
         base = git("rev-parse", "HEAD")
     require(
@@ -413,7 +433,8 @@ def update(mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("check", "link", "magnitude", "build", "switch", "update")
+        "action",
+        choices=("check", "link", "magnitude", "build", "switch", "update", "pin-omen"),
     )
     action = parser.parse_args().action
     if action == "check":

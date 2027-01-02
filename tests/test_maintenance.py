@@ -103,6 +103,37 @@ class Maintenance(unittest.TestCase):
         self.assertEqual(self.lock.read_text(), "updated")
         self.assertEqual(app.git("rev-list", "--count", "HEAD"), "3")
 
+    def test_verified_pin_only_builds_and_publishes_lock(self):
+        self.init_repo()
+        app.git("push", "origin", "main")
+        self.calls.clear()
+        app.publish("pin-omen", self.work)
+        self.assertIn(("nix", "flake", "update", "omen-space", "--refresh"), self.calls)
+        self.assertEqual([x[2] for x in self.calls if x[0] == "nh"], ["build"])
+        self.assertEqual(app.git("diff", "--name-only", "HEAD~", "HEAD"), "flake.lock")
+        self.assertEqual(
+            app.git("rev-parse", "HEAD"),
+            app.git("--git-dir", self.remote, "rev-parse", "main"),
+        )
+        self.calls.clear()
+        with tempfile.TemporaryDirectory() as work:
+            app.publish("pin-omen", Path(work))
+        self.assertFalse(any(x[0] == "nh" for x in self.calls))
+        self.assertEqual(app.git("rev-list", "--count", "HEAD"), "2")
+
+    def test_verified_pin_skips_local_work(self):
+        self.init_repo()
+        app.git("push", "origin", "main")
+        base = app.git("rev-parse", "HEAD")
+        (self.root / "private").write_text("pending")
+        app.publish("pin-omen", self.work)
+        app.git("add", "private")
+        app.publish("pin-omen", self.work)
+        app.git("commit", "-qm", "local")
+        app.publish("pin-omen", self.work)
+        self.assertFalse(self.calls)
+        self.assertEqual(app.git("--git-dir", self.remote, "rev-parse", "main"), base)
+
     def test_unchanged_system(self):
         self.init_repo()
         (self.work / "system-result").touch()
