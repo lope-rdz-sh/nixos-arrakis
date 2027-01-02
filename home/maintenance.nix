@@ -2,6 +2,14 @@
 
 let
   maintenance = "${pkgs.python3}/bin/python3 -I /etc/nixos/scripts/arrakis.py";
+  pinPath = lib.makeBinPath [
+    pkgs.bash
+    pkgs.coreutils
+    pkgs.gh
+    pkgs.git
+    pkgs.nh
+    pkgs.nix
+  ];
 in
 {
   programs.bash.initExtra = ''
@@ -43,14 +51,9 @@ in
 
     Service = {
       Type = "oneshot";
-      Environment = [ "GIT_TERMINAL_PROMPT=0" ];
-      Path = lib.makeBinPath [
-        pkgs.bash
-        pkgs.coreutils
-        pkgs.gh
-        pkgs.git
-        pkgs.nh
-        pkgs.nix
+      Environment = [
+        "GIT_TERMINAL_PROMPT=0"
+        "PATH=${pinPath}"
       ];
       ExecStart = "${maintenance} pin-omen";
       TimeoutStartSec = "45min";
