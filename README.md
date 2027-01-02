@@ -53,9 +53,9 @@ publish the single commit with the following command.
 gh repo create lope-rdz-sh/nixos-arrakis --public --source=. --remote=origin --push
 ```
 
-Keep the checkout at `~/Proyectos/nixos-config/nixos-arrakis`. Follow the setup
-steps above to verify the link and activate the configuration. Open a new
-terminal before running nh or Topgrade.
+Keep the checkout at `~/Proyectos/nixos/nixos-arrakis`. Follow the setup steps
+above to verify the link and activate the configuration. Open a new terminal
+before running nh or Topgrade.
 
 ## Applications
 
