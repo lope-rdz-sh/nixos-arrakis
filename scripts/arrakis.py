@@ -263,6 +263,38 @@ def verify(base, tree):
         raise RuntimeError("Stage intended changes or stash unrelated work.")
 
 
+def update_inputs(src, omen_only):
+    # A cached GitHub branch lookup can lag behind a successful promotion.
+    remote = git(
+        "ls-remote",
+        "--exit-code",
+        "https://github.com/lope-rdz-sh/omen-space.git",
+        "refs/heads/verified",
+        timeout=60,
+    )
+    match = re.fullmatch(r"([0-9a-f]{40})\trefs/heads/verified", remote)
+    require(match is not None, "Cannot resolve the verified OMEN Space revision.")
+    revision = match.group(1)
+    inputs = ["omen-space"] if omen_only else []
+    run(
+        "nix",
+        "flake",
+        "update",
+        *inputs,
+        "--refresh",
+        "--override-input",
+        "omen-space",
+        f"github:lope-rdz-sh/omen-space/{revision}",
+        cwd=src,
+    )
+    nodes = json.loads(lock_file(src).read_text())["nodes"]
+    omen = nodes[nodes["root"]["inputs"]["omen-space"]]
+    require(
+        omen["locked"]["rev"] == revision and omen["original"].get("ref") == "verified",
+        "The OMEN Space lock does not match the verified revision.",
+    )
+
+
 def validate(mode, base, tree, work):
     src = work / "src"
     src.mkdir()
@@ -288,10 +320,8 @@ def validate(mode, base, tree, work):
         return git("write-tree", env=env)
 
     require(snapshot() == tree, "The exported files differ from the index.")
-    if mode == "pin-omen":
-        run("nix", "flake", "update", "omen-space", "--refresh", cwd=src)
-    elif mode == "update":
-        run("nix", "flake", "update", "--refresh", cwd=src)
+    if mode in ("pin-omen", "update"):
+        update_inputs(src, omen_only=mode == "pin-omen")
     lock = lock_file(src)
     expected = tree
     if mode in ("update", "pin-omen"):

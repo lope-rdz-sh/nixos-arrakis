@@ -3,6 +3,7 @@
 import contextlib
 import fcntl
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -45,17 +46,33 @@ class Maintenance(unittest.TestCase):
         )
         for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
             os.environ.pop(key, None)
+        self.rev = "a" * 40
+        self.lock_rev = self.rev
         self.calls = []
         self.original_run = app.run
         stack.enter_context(patch.object(app, "run", self.run_tool))
         stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
 
     def run_tool(self, *args, **kwargs):
+        if args[:2] == ("git", "ls-remote") and args[-1] == "refs/heads/verified":
+            return f"{self.rev}\trefs/heads/verified"
         if args[0] == "git":
             return self.original_run(*args, **kwargs)
         self.calls.append(args)
         if args[:3] == ("nix", "flake", "update"):
-            (kwargs["cwd"] / "flake.lock").write_text("updated")
+            (kwargs["cwd"] / "flake.lock").write_text(
+                json.dumps(
+                    {
+                        "nodes": {
+                            "root": {"inputs": {"omen-space": "omen-space"}},
+                            "omen-space": {
+                                "original": {"ref": "verified"},
+                                "locked": {"rev": self.lock_rev},
+                            },
+                        }
+                    }
+                )
+            )
         return ""
 
     def init_repo(self):
@@ -100,16 +117,47 @@ class Maintenance(unittest.TestCase):
                     app.git("--git-dir", self.remote, "rev-parse", "main"),
                 )
                 self.assertFalse(app.git("status", "--porcelain"))
-        self.assertIn(("nix", "flake", "update", "--refresh"), self.calls)
-        self.assertEqual(self.lock.read_text(), "updated")
+        self.assertIn(
+            (
+                "nix",
+                "flake",
+                "update",
+                "--refresh",
+                "--override-input",
+                "omen-space",
+                f"github:lope-rdz-sh/omen-space/{self.rev}",
+            ),
+            self.calls,
+        )
+        self.assertIn(self.rev, self.lock.read_text())
         self.assertEqual(app.git("rev-list", "--count", "HEAD"), "3")
+
+    def test_invalid_verified_ref_and_stale_lock_are_rejected(self):
+        self.lock_rev = "b" * 40
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            app.update_inputs(self.root, omen_only=False)
+        self.rev = "main"
+        with self.assertRaisesRegex(RuntimeError, "Cannot resolve"):
+            app.update_inputs(self.root, omen_only=True)
 
     def test_verified_pin_only_builds_and_publishes_lock(self):
         self.init_repo()
         app.git("push", "origin", "main")
         self.calls.clear()
         app.publish("pin-omen", self.work)
-        self.assertIn(("nix", "flake", "update", "omen-space", "--refresh"), self.calls)
+        self.assertIn(
+            (
+                "nix",
+                "flake",
+                "update",
+                "omen-space",
+                "--refresh",
+                "--override-input",
+                "omen-space",
+                f"github:lope-rdz-sh/omen-space/{self.rev}",
+            ),
+            self.calls,
+        )
         self.assertEqual([x[2] for x in self.calls if x[0] == "nh"], ["build"])
         self.assertEqual(app.git("diff", "--name-only", "HEAD~", "HEAD"), "flake.lock")
         self.assertEqual(

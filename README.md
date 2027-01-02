@@ -118,6 +118,8 @@ See [AGENTS.md](AGENTS.md) for editing conventions.
 
 The OMEN Space input follows the personal fork's `verified` branch. It advances
 only after workspace CI and the Nix workflow succeed on the same main commit.
+The helper resolves that branch directly through Git and requires `flake.lock`
+to match the exact commit before building, avoiding stale Nix branch lookups.
 Topgrade refreshes the input directly even if the hourly timer is disabled. Run
 `topgrade` for normal maintenance or use the following command to update only
 the NixOS configuration, including all its flake inputs.
@@ -130,18 +132,14 @@ The NixOS command validates, builds and activates the system before publishing
 the lock update. The timer only prepares the next generation. A reboot alone
 does not activate a generation built by the timer.
 
-Enable the optional per-user timer from this checkout once per machine.
+Home Manager installs and enables the per-user timer. No manual `systemctl link`
+is required. While the user manager runs, the timer checks hourly. It skips
+dirty checkouts and local commits that differ from GitHub main. A new pin
+triggers validation and a system build before the helper commits and pushes the
+lock file. It never activates the result. Run `nh os switch` or `topgrade` when
+ready to apply it.
 
-```bash
-systemctl --user link "$PWD/scripts/arrakis-omen-pin.service"
-systemctl --user enable --now "$PWD/scripts/arrakis-omen-pin.timer"
-```
-
-While the user manager runs, the timer checks hourly. It skips dirty checkouts
-and local commits that differ from GitHub main. A new pin triggers validation
-and a system build before the helper commits and pushes the lock file. It never
-activates the result. Run `nh os switch` when ready to apply it.
-
-Use `python3 scripts/arrakis.py pin-omen` to check now. Inspect the log with
+Use `python3 scripts/arrakis.py pin-omen` to check now. Inspect the schedule and
+log with `systemctl --user list-timers arrakis-omen-pin.timer` and
 `journalctl --user -u arrakis-omen-pin.service`. Disable automatic updates with
 `systemctl --user disable --now arrakis-omen-pin.timer`.

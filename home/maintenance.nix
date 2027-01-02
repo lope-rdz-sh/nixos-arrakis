@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
   maintenance = "${pkgs.python3}/bin/python3 -I /etc/nixos/scripts/arrakis.py";
@@ -33,5 +33,39 @@ in
         "Magnitude" = "${maintenance} magnitude";
       };
     };
+  };
+
+  systemd.user.services.arrakis-omen-pin = {
+    Unit = {
+      Description = "Validate and pin the latest verified OMEN Space build";
+      ConditionPathIsDirectory = "/etc/nixos/.git";
+    };
+
+    Service = {
+      Type = "oneshot";
+      Environment = [ "GIT_TERMINAL_PROMPT=0" ];
+      Path = lib.makeBinPath [
+        pkgs.bash
+        pkgs.coreutils
+        pkgs.gh
+        pkgs.git
+        pkgs.nh
+        pkgs.nix
+      ];
+      ExecStart = "${maintenance} pin-omen";
+      TimeoutStartSec = "45min";
+    };
+  };
+
+  systemd.user.timers.arrakis-omen-pin = {
+    Unit.Description = "Check for verified OMEN Space builds hourly";
+
+    Timer = {
+      OnCalendar = "hourly";
+      Persistent = true;
+      RandomizedDelaySec = "5min";
+    };
+
+    Install.WantedBy = [ "timers.target" ];
   };
 }

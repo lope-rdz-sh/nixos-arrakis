@@ -1,9 +1,0 @@
-[Unit]
-Description=Validate and pin the latest verified OMEN Space build
-ConditionPathIsDirectory=/etc/nixos/.git
-
-[Service]
-Type=oneshot
-Environment=GIT_TERMINAL_PROMPT=0
-ExecStart=/run/current-system/sw/bin/env python3 -I /etc/nixos/scripts/arrakis.py pin-omen
-TimeoutStartSec=45min
