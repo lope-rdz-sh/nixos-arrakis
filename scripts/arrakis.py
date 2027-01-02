@@ -291,7 +291,7 @@ def validate(mode, base, tree, work):
     if mode == "pin-omen":
         run("nix", "flake", "update", "omen-space", "--refresh", cwd=src)
     elif mode == "update":
-        run("nix", "flake", "update", cwd=src)
+        run("nix", "flake", "update", "--refresh", cwd=src)
     lock = lock_file(src)
     expected = tree
     if mode in ("update", "pin-omen"):

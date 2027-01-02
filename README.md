@@ -118,7 +118,17 @@ See [AGENTS.md](AGENTS.md) for editing conventions.
 
 The OMEN Space input follows the personal fork's `verified` branch. It advances
 only after workspace CI and the Nix workflow succeed on the same main commit.
-Topgrade follows this input too. Do not edit the lock file by hand.
+Topgrade refreshes the input directly even if the hourly timer is disabled. Run
+`topgrade` for normal maintenance or use the following command to update only
+the NixOS configuration, including all its flake inputs.
+
+```bash
+topgrade --only custom_commands --custom-commands NixOS
+```
+
+The NixOS command validates, builds and activates the system before publishing
+the lock update. The timer only prepares the next generation. A reboot alone
+does not activate a generation built by the timer.
 
 Enable the optional per-user timer from this checkout once per machine.
 

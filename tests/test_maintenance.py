@@ -100,6 +100,7 @@ class Maintenance(unittest.TestCase):
                     app.git("--git-dir", self.remote, "rev-parse", "main"),
                 )
                 self.assertFalse(app.git("status", "--porcelain"))
+        self.assertIn(("nix", "flake", "update", "--refresh"), self.calls)
         self.assertEqual(self.lock.read_text(), "updated")
         self.assertEqual(app.git("rev-list", "--count", "HEAD"), "3")
 
