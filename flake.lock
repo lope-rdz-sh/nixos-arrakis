@@ -255,11 +255,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798912565,
-        "narHash": "sha256-axtTWPELGhaqYzWFv19dp4a2nZDS2op41mUyvCr/4Vg=",
+        "lastModified": 1798913463,
+        "narHash": "sha256-8oNBuTjxys8diIYAca8+HRq9bz6ElOVvBn1wSWO6UrA=",
         "owner": "lope-rdz-sh",
         "repo": "omen-space",
-        "rev": "d62fd429deb4746f73ab7f51714f9d941c0c0456",
+        "rev": "02db444bb5d504499a59eedce67987b7430c4f70",
         "type": "github"
       },
       "original": {
