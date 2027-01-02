@@ -233,24 +233,39 @@
         "type": "github"
       }
     },
-    "omen-space": {
-      "inputs": {
-        "flake-utils": "flake-utils",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
+    "nixpkgs_3": {
       "locked": {
-        "lastModified": 1798735696,
-        "narHash": "sha256-eqlJQo+7LKvkD3zm6vbpKy268LUbeTIzLGA4KeP/+fI=",
-        "owner": "omenspace",
-        "repo": "omen-space",
-        "rev": "c941abd2fcd5f9ba260aefa8fde5e357c61ad006",
+        "lastModified": 1798465808,
+        "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
         "type": "github"
       },
       "original": {
-        "owner": "omenspace",
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "omen-space": {
+      "inputs": {
+        "flake-utils": "flake-utils",
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1798835424,
+        "narHash": "sha256-mtav4JMrQBreoqqGOZGDcqaF4rorFKNM1YyRcm9Mw2c=",
+        "owner": "lope-rdz-sh",
         "repo": "omen-space",
+        "rev": "5ce4812a411929bfa141f7fc3e9ae4fb95651489",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lope-rdz-sh",
+        "repo": "omen-space",
+        "rev": "5ce4812a411929bfa141f7fc3e9ae4fb95651489",
         "type": "github"
       }
     },

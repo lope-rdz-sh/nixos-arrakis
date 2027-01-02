@@ -37,6 +37,7 @@
   ];
 
   programs.git.enable = true;
+  programs.nix-ld.enable = true;
   nixpkgs.config.allowUnfree = true;
 
   # Keep the original state version across upgrades.

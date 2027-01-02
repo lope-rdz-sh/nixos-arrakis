@@ -20,10 +20,7 @@
     # Keep Numtide's dependency graph independent.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
-    omen-space = {
-      url = "github:omenspace/omen-space";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    omen-space.url = "github:lope-rdz-sh/omen-space/5ce4812a411929bfa141f7fc3e9ae4fb95651489";
 
     areofyl-fetch = {
       url = "github:areofyl/fetch";
