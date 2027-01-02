@@ -8,9 +8,4 @@
   environment.systemPackages = [
     pkgs.ryzenadj
   ];
-
-  # The daemon has its own search path.
-  systemd.services.omen-space-daemon.path = [
-    pkgs.ryzenadj
-  ];
 }
