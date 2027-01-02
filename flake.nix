@@ -66,6 +66,8 @@
     {
       formatter.${system} = treefmt.config.build.wrapper;
 
+      packages.${system}.omen-space = omen-space.packages.${system}.omen-space;
+
       checks.${system} = {
         formatting = treefmt.config.build.check self;
 

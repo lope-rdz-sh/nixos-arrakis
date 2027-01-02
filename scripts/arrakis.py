@@ -295,6 +295,28 @@ def update_inputs(src, omen_only):
     )
 
 
+def require_cached_omen(src):
+    try:
+        run(
+            "nix",
+            "build",
+            "--no-link",
+            FROZEN,
+            "--max-jobs",
+            "0",
+            "--option",
+            "builders",
+            "",
+            ".#packages.x86_64-linux.omen-space",
+            cwd=src,
+        )
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(
+            "The verified OMEN Space package is missing from the binary cache; "
+            "refusing to build it locally."
+        ) from error
+
+
 def validate(mode, base, tree, work):
     src = work / "src"
     src.mkdir()
@@ -343,6 +365,8 @@ def validate(mode, base, tree, work):
             "Unexpected changes outside flake.lock.",
         )
     data = lock.read_bytes()
+    if mode in ("update", "pin-omen"):
+        require_cached_omen(src)
     check(src, mode)
     require(snapshot() == expected, "Build inputs changed during validation.")
     verify(base, tree)

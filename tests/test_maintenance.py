@@ -48,6 +48,7 @@ class Maintenance(unittest.TestCase):
             os.environ.pop(key, None)
         self.rev = "a" * 40
         self.lock_rev = self.rev
+        self.cache_miss = False
         self.calls = []
         self.original_run = app.run
         stack.enter_context(patch.object(app, "run", self.run_tool))
@@ -59,6 +60,8 @@ class Maintenance(unittest.TestCase):
         if args[0] == "git":
             return self.original_run(*args, **kwargs)
         self.calls.append(args)
+        if args[:2] == ("nix", "build") and self.cache_miss:
+            raise subprocess.CalledProcessError(1, args)
         if args[:3] == ("nix", "flake", "update"):
             (kwargs["cwd"] / "flake.lock").write_text(
                 json.dumps(
@@ -139,6 +142,75 @@ class Maintenance(unittest.TestCase):
         self.rev = "main"
         with self.assertRaisesRegex(RuntimeError, "Cannot resolve"):
             app.update_inputs(self.root, omen_only=True)
+
+    def preflight(self):
+        return (
+            "nix",
+            "build",
+            "--no-link",
+            "--no-update-lock-file",
+            "--max-jobs",
+            "0",
+            "--option",
+            "builders",
+            "",
+            ".#packages.x86_64-linux.omen-space",
+        )
+
+    def test_verified_updates_require_a_cache_hit(self):
+        self.init_repo()
+        (self.root / "staged").write_text("saved")
+        app.git("add", ".")
+        base = app.git("rev-parse", "HEAD")
+        self.cache_miss = True
+        with (
+            tempfile.TemporaryDirectory() as work,
+            self.assertRaisesRegex(RuntimeError, "binary cache"),
+        ):
+            app.publish("update", Path(work))
+        self.assertIn(self.preflight(), self.calls)
+        self.assertFalse(any(c[0] == "nh" for c in self.calls))
+        self.assertEqual(app.git("rev-parse", "HEAD"), base)
+        self.assertFalse(app.git("--git-dir", self.remote, "branch", "--list"))
+        self.cache_miss = False
+        self.calls.clear()
+        with tempfile.TemporaryDirectory() as work:
+            app.publish("update", Path(work))
+        self.assertIn(self.preflight(), self.calls)
+        self.assertIn(
+            (
+                "nix",
+                "flake",
+                "update",
+                "--refresh",
+                "--override-input",
+                "omen-space",
+                f"github:lope-rdz-sh/omen-space/{self.rev}",
+            ),
+            self.calls,
+        )
+        self.assertEqual(
+            [x[2] for x in self.calls if x[0] == "nh"], ["build", "switch"]
+        )
+
+    def test_verified_pin_requires_a_cache_hit(self):
+        self.init_repo()
+        app.git("push", "origin", "main")
+        base = app.git("rev-parse", "HEAD")
+        self.cache_miss = True
+        with self.assertRaisesRegex(RuntimeError, "binary cache"):
+            app.publish("pin-omen", self.work)
+        self.assertIn(self.preflight(), self.calls)
+        self.assertFalse(any(c[0] == "nh" for c in self.calls))
+        self.assertEqual(app.git("rev-parse", "HEAD"), base)
+        self.assertEqual(app.git("--git-dir", self.remote, "rev-parse", "main"), base)
+
+    def test_local_build_does_not_require_cache_hit(self):
+        self.init_repo()
+        self.cache_miss = True
+        app.publish("build", self.work)
+        self.assertNotIn(self.preflight(), self.calls)
+        self.assertEqual([x[2] for x in self.calls if x[0] == "nh"], ["build"])
 
     def test_verified_pin_only_builds_and_publishes_lock(self):
         self.init_repo()

@@ -120,9 +120,11 @@ The OMEN Space input follows the personal fork's `verified` branch. It advances
 only after workspace CI and the Nix workflow succeed on the same main commit.
 The helper resolves that branch directly through Git and requires `flake.lock`
 to match the exact commit before building, avoiding stale Nix branch lookups.
-Topgrade refreshes the input directly even if the hourly timer is disabled. Run
-`topgrade` for normal maintenance or use the following command to update only
-the NixOS configuration, including all its flake inputs.
+Topgrade and the timer also require the verified package to be available from
+the binary cache instead of silently compiling it locally. Topgrade refreshes
+the input directly even if the hourly timer is disabled. Run `topgrade` for
+normal maintenance or use the following command to update only the NixOS
+configuration, including all its flake inputs.
 
 ```bash
 topgrade --only custom_commands --custom-commands NixOS
